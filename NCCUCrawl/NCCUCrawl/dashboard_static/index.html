@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111f">
+  <title>DGSPDR Control Plane</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">D</span><div><strong>DGSPDR</strong><small>control plane</small></div></div>
+      <nav aria-label="Primary navigation">
+        <a class="nav-link active" href="#overview"><span>◈</span> Overview</a>
+        <a class="nav-link" href="#jobs"><span>▦</span> Jobs</a>
+        <a class="nav-link" href="#runs"><span>◌</span> Run history</a>
+        <a class="nav-link" href="#data"><span>▤</span> Data store</a>
+      </nav>
+      <div class="sidebar-note"><span class="pulse-dot"></span><span>Local control plane</span><small>Bound to localhost by default</small></div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div><p class="eyebrow">NCCU course data platform</p><h1>Run overview</h1></div>
+        <div class="topbar-actions"><span id="last-updated" class="muted">Connecting…</span><button id="refresh-button" class="icon-button" title="Refresh now" aria-label="Refresh now">↻</button></div>
+      </header>
+
+      <div id="error-banner" class="alert hidden" role="alert"></div>
+
+      <section id="overview" class="metric-grid" aria-label="Run metrics">
+        <article class="metric-card accent-cyan"><span class="metric-label">Active runs</span><strong id="metric-active">—</strong><span class="metric-hint">queued or running</span></article>
+        <article class="metric-card accent-green"><span class="metric-label">Succeeded</span><strong id="metric-succeeded">—</strong><span class="metric-hint">recorded runs</span></article>
+        <article class="metric-card accent-amber"><span class="metric-label">Failed</span><strong id="metric-failed">—</strong><span class="metric-hint">needs attention</span></article>
+        <article class="metric-card accent-purple"><span class="metric-label">Courses</span><strong id="metric-courses">—</strong><span class="metric-hint">read model rows</span></article>
+      </section>
+
+      <section class="panel-grid">
+        <article class="panel stage-panel">
+          <div class="panel-heading"><div><p class="eyebrow">Execution topology</p><h2>Stage graph</h2></div><span class="status-chip neutral">descriptive plan</span></div>
+          <div class="stage-graph" aria-label="Course crawler stage graph">
+            <div class="stage-node"><span class="stage-icon">01</span><div><strong>Discover</strong><small>catalogue endpoints</small></div></div>
+            <span class="stage-arrow">→</span>
+            <div class="stage-node"><span class="stage-icon">02</span><div><strong>Enrich</strong><small>details and syllabus</small></div></div>
+            <span class="stage-arrow">→</span>
+            <div class="stage-node"><span class="stage-icon">03</span><div><strong>Validate</strong><small>dedupe and quality</small></div></div>
+            <span class="stage-arrow">→</span>
+            <div class="stage-node"><span class="stage-icon">04</span><div><strong>Persist</strong><small>SQLite read model</small></div></div>
+          </div>
+          <div class="stage-footer"><span><i class="legend-dot cyan"></i>job lifecycle</span><span><i class="legend-dot green"></i>data movement</span><span><i class="legend-dot purple"></i>observability seam</span></div>
+        </article>
+        <article class="panel active-panel">
+          <div class="panel-heading"><div><p class="eyebrow">Live state</p><h2>Active runs</h2></div><span id="active-count" class="count-badge">0</span></div>
+          <div id="active-runs" class="active-runs empty-state">No active runs</div>
+        </article>
+      </section>
+
+      <section id="jobs" class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">Allow-listed workloads</p><h2>Jobs</h2></div><span class="muted">Start a crawler run</span></div>
+        <div id="jobs-grid" class="jobs-grid"><div class="loading-state">Loading jobs…</div></div>
+      </section>
+
+      <section id="runs" class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">Operational history</p><h2>Recent runs</h2></div><span class="muted">Last 50 executions</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Job</th><th>Status</th><th>Started</th><th>Duration</th><th>Exit</th><th>Actions</th></tr></thead><tbody id="runs-table"><tr><td colspan="6" class="loading-state">Loading runs…</td></tr></tbody></table></div>
+        <div id="log-viewer" class="log-viewer hidden"><div class="log-heading"><strong id="log-title">Run log</strong><button id="close-log" class="icon-button" title="Close log" aria-label="Close log">×</button></div><pre id="run-log"></pre></div>
+      </section>
+
+      <section id="data" class="panel data-panel">
+        <div class="panel-heading"><div><p class="eyebrow">Read model health</p><h2>Data store</h2></div><span id="data-status" class="status-chip neutral">checking</span></div>
+        <div id="data-grid" class="data-grid"><div class="loading-state">Loading data counts…</div></div>
+      </section>
+
+      <footer><span>DGSPDR Control Plane · MVP</span><span id="health-label">Local only</span></footer>
+    </main>
+  </div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

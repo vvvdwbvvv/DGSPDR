@@ -1,4 +1,4 @@
-.PHONY: checkstyle course courses_legacy courses_complete_it courses_export_upsert teacher test_teacher test_all
+.PHONY: checkstyle course courses_legacy courses_complete_it courses_export_upsert teacher dashboard test_teacher test_all
 # run the below script to format
 # sed -i '' 's/^    /\t/g' makefile
 
@@ -32,6 +32,10 @@ courses_export_upsert:
 teacher:
 	cd NCCUCrawl && \
 	python3 -m scrapy crawl teacher_legacy -L INFO
+
+dashboard:
+	cd NCCUCrawl && \
+	python3 -m NCCUCrawl.dashboard
 
 rate_lagacy:
 	cd NCCUCrawl && \

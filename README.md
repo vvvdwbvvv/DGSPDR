@@ -98,6 +98,25 @@ API requests: 377/500 (節省 123 個請求)
 3. hierarchichal search
 4. fetch-remain
 
+### Control-plane dashboard
+
+Start the local Flink-style run dashboard with:
+
+```bash
+make dashboard
+```
+
+Open `http://127.0.0.1:8787/` to see allow-listed crawler jobs, active runs,
+bounded logs, the descriptive stage graph, recent run history, and SQLite
+table counts. The dashboard runs locally by default and stores its own run
+metadata in `NCCUCrawl/dashboard.db`; it does not alter the crawler schema.
+
+Useful overrides are `DASHBOARD_HOST`, `DASHBOARD_PORT`, and `DASHBOARD_DB`.
+`CRAWLER_DB` (or `--crawler-db`) changes only the read-only catalog path shown
+by the dashboard; crawler jobs continue to use their existing `data.db` path.
+Non-loopback binding is rejected unless `DASHBOARD_ALLOW_REMOTE=1` is set; the
+MVP has no authentication.
+
 ## Test
 
 ```bash
