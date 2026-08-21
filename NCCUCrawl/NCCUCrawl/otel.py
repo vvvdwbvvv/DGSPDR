@@ -9,7 +9,7 @@ import requests
 from twisted.internet.threads import deferToThread
 from scrapy import signals
 
-
+# TODO: add notifier to discord
 # ---------- Otel setup ----------
 def setup_otel(service_name: str = "scrapy-service") -> None:
     """

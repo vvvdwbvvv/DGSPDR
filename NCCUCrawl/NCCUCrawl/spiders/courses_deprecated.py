@@ -207,7 +207,7 @@ class CoursesLegacySpider(scrapy.Spider):
 
     def get_semesters(self):
         return [
-            "1141",
+            "1151",
         ]
 
     # also available at https://es.nccu.edu.tw/course/zh-TW/{id}/

@@ -58,3 +58,7 @@ test_token:
 	ENCSTU="your token, which can obtain after `test_login`"
 	ENC=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=''))" "$ENCSTU")
 	curl -X POST "https://es.nccu.edu.tw/tracing/zh-TW/$ENC/"
+
+test_rate:
+	cd NCCUCrawl/NCCUCrawl && \
+	python3 -m pytest test/spiders/test_rate_deprecated.py -v -rP

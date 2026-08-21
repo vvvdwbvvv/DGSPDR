@@ -6,6 +6,8 @@
 
 New scrapy in NCCU, support hierarchical search and smart complete
 
+For the full project handover and architecture guide, see docs/HANDOVER.md.
+
 ## Skeleton
 
 ```
