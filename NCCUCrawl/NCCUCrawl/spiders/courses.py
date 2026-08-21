@@ -9,6 +9,11 @@ class CoursesSpider(scrapy.Spider):
         "DOWNLOAD_DELAY": 0.1,
     }
 
+    async def start(self):
+        """Async entrypoint (Scrapy 2.13+) — engine calls this, not start_requests."""
+        for request in self.start_requests():
+            yield request
+
     def start_requests(self):
         # 先抓 unit.json
         yield scrapy.Request(
