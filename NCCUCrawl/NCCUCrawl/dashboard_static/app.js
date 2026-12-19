@@ -477,6 +477,34 @@ async function loadLog(scrollToEnd = false) {
   }
 }
 
+// ---- theme ---------------------------------------------------------------------
+
+// "system" sets no attribute so CSS follows the OS.
+const THEME_KEY = "dgspdr-theme";
+const THEMES = {
+  system: { label: "System", next: "light",  icon: svg(`<rect x="1.8" y="2.6" width="12.4" height="8.4" rx="1.4"/><path d="M5.6 13.6h4.8M8 11v2.6"/>`) },
+  light:  { label: "Light",  next: "dark",   icon: svg(`<circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M12.5 3.5l-1 1M4.5 11.5l-1 1"/>`) },
+  dark:   { label: "Dark",   next: "system", icon: svg(`<path d="M13.4 9.6A5.7 5.7 0 0 1 6.4 2.6a5.7 5.7 0 1 0 7 7Z"/>`) },
+};
+const storage = {
+  read() { try { return localStorage.getItem(THEME_KEY); } catch { return null; } },
+  write(value) { try { localStorage.setItem(THEME_KEY, value); } catch {} },
+};
+const storedTheme = storage.read();
+let theme = Object.hasOwn(THEMES, storedTheme) ? storedTheme : "system";
+
+function applyTheme(next) {
+  theme = next;
+  document.documentElement.removeAttribute("data-theme");
+  if (theme !== "system") document.documentElement.dataset.theme = theme;
+  storage.write(theme);
+  const button = $("#theme-button");
+  const label = `Theme: ${THEMES[theme].label}. Switch to ${THEMES[THEMES[theme].next].label}`;
+  button.setAttribute("aria-label", label);
+  button.title = label;
+  button.innerHTML = THEMES[theme].icon;
+}
+
 // ---- wiring --------------------------------------------------------------------
 
 function spy() {
@@ -496,12 +524,14 @@ document.addEventListener("click", (event) => {
   if (button && !button.disabled) runAction(button.dataset.action, button.dataset.id);
 });
 $("#refresh-button").addEventListener("click", () => refresh());
+$("#theme-button").addEventListener("click", () => applyTheme(THEMES[theme].next));
 $("#error-dismiss").addEventListener("click", () => { state.error = null; renderChrome(); });
 $("#close-log").addEventListener("click", () => $("#log-dialog").close());
 $("#log-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
 $("#log-dialog").addEventListener("close", () => { state.logRunId = null; });
 window.addEventListener("scroll", () => requestAnimationFrame(spy), { passive: true });
 
+applyTheme(theme);
 spy();
 refresh();
 setInterval(refresh, 5000);
