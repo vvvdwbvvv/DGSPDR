@@ -23,6 +23,13 @@ def make_html_response(url: str, html: str, meta=None):
     return HtmlResponse(url=url, request=req, body=html.encode("utf-8"), encoding="utf-8")
 
 
+@pytest.fixture(autouse=True)
+def semester_env(monkeypatch):
+    # SmartCoursesSpider 從環境變數讀學期；固定下來，避免受 .env 或 CI 環境影響
+    monkeypatch.setenv("YEAR", "114")
+    monkeypatch.setenv("SEM", "1")
+
+
 @pytest.fixture
 def sample_units():
     # 1 個 L1 / 1 個 L2 / 1 個 L3（最小可行）
@@ -297,7 +304,10 @@ def test_handle_request_error_unschedules_and_counts(spider):
     assert "Z" in spider.remaining_missing
 
 
-def test_spider_idle_schedules_direct_crawls_and_raises(tmp_path):
+def test_spider_idle_schedules_direct_crawls_and_raises(monkeypatch):
+    # 用不同於預設的學期，確認網址跟著環境變數走
+    monkeypatch.setenv("YEAR", "115")
+    monkeypatch.setenv("SEM", "2")
     s = SmartCoursesSpider()
     s.comparator = types.SimpleNamespace(existing_courses=set(), csv_courses=set())  # 允許屬性存取
     s.remaining_missing = {"070394021", "999999999"}
@@ -321,7 +331,7 @@ def test_spider_idle_schedules_direct_crawls_and_raises(tmp_path):
     reqs = s.crawler.engine.requests
     assert len(reqs) == 2
     urls = [r.url for r in reqs]
-    assert all(u.startswith("http://es.nccu.edu.tw/course/zh-TW/1141") for u in urls)
+    assert all(u.startswith("http://es.nccu.edu.tw/course/zh-TW/1152") for u in urls)
     assert any("_direct_0" in u for u in urls) or any("_direct_1" in u for u in urls)
     # meta 正確
     for r in reqs:
