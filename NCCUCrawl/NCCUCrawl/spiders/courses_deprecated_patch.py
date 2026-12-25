@@ -120,6 +120,9 @@ class SmartCoursesSpider(CoursesLegacySpider):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.semester = f"{os.getenv('YEAR', '')}{os.getenv('SEM', '')}"
+        if len(self.semester) != 4 or not self.semester.isdigit():
+            raise ValueError("YEAR and SEM must form a four-digit semester, e.g. YEAR=115 SEM=1")
 
         try:
             self.logger.info("Initializing database comparator...")
@@ -184,6 +187,9 @@ class SmartCoursesSpider(CoursesLegacySpider):
                 "missing_found": 0,
             },
         }
+
+    def get_semesters(self):
+        return [self.semester]
 
     def parse_units(self, response):
         """Override to use hierarchical search strategy"""
@@ -473,7 +479,7 @@ class SmartCoursesSpider(CoursesLegacySpider):
             available_quota = self.api_limit - self.detail_request_count
 
             for sub_num in list(truly_remaining)[:available_quota]:
-                semester = "1141"
+                semester = self.semester
                 course_id = f"{semester}{sub_num}"
 
                 # 標記為已排程
