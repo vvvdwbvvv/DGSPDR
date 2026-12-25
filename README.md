@@ -1,63 +1,88 @@
 # DGSPDR
 
 ![Python](https://img.shields.io/badge/python-311+-blue.svg)
-![Scrapy](https://img.shields.io/badge/scrapy-2.0+-green.svg)
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Scrapy](https://img.shields.io/badge/scrapy-2.13+-green.svg)
 
-New scrapy in NCCU, support hierarchical search and smart complete
+DGSPDR crawls National Chengchi University (NCCU) course data into a local SQLite database: courses, syllabi, teachers, remaining places and course evaluation comments. It searches the course catalogue level by level and can fetch only the courses that are missing.
 
-## Skeleton
+## Quick start
 
-```
-DGSPDR/
-├── NCCUCrawl/                    
-│   ├── NCCUCrawl/
-│   │   ├── spiders/
-│   │   │   ├── courses_deprecated.py      
-│   │   │   ├── courses_deprecated_patch.py 
-│   │   │   └── teacher_deprecated.py      
-│   │   ├── items.py              
-│   │   ├── pipelines.py          
-│   │   └── settings.py           
-│   ├── test/                     
-│   └── data.db                   
-├── requirements.txt              
-├── Makefile                     
-└── README.md                    
-```
-
-## Installation
-
-### 1. Setup
+Requires Python 3.11 or later.
 
 ```bash
 git clone <repository-url>
 cd DGSPDR
 
-pip install -r requirements.txt
-pip install scrapy pytest
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt pytest "scrapy>=2.13"
 ```
 
-### 2. Usage
+Create `.env` at the repo root:
 
-#### fetch all class
 ```bash
-make courses
+YEAR=115
+SEM=1
+# Only needed for `make teacher`
+USERNAME=your_username
+PASSWORD=your_password
 ```
+
+Then run the tests and a first crawl:
+
 ```bash
+make test_all
 make courses_legacy
 ```
 
-#### complete workflow
-```bash
-make courses_complete_it
+The data is saved in `NCCUCrawl/data.db`. The course spiders also have the semester [set in code](docs/OPERATIONS.md#changing-the-semester), so check it before you crawl.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make courses_legacy` | Fetch all courses into `course_legacy` |
+| `make courses_complete_it` | Fetch only the courses missing from `course_legacy` |
+| `make courses_export_upsert` | Run both of the above, then export the `course` table to SQL |
+| `make courses` | Fetch all courses for semesters `1011` to `1141` into the newer `course` schema |
+| `make teacher` | Collect teacher IDs. **Deletes the account's course tracking list.** |
+| `make rate_lagacy` | Fetch course evaluation comments (the target name has this typo) |
+| `make test_all` | Run all tests |
+| `make checkstyle` | Lint and format with `ruff`. **Rewrites files in place.** |
+
+Read the [operations guide](docs/OPERATIONS.md) before a full run: the commands depend on each other, and some have known problems.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Operations guide](docs/OPERATIONS.md) | Configuration, every spider, run order, troubleshooting |
+| [Data model](docs/DATA_MODEL.md) | Tables, identifiers, known schema mismatch |
+| [Handover guide](docs/HANDOVER.md) | Project background from October 2025. Where it differs from the documents above, follow those. |
+
+## Project layout
+
+```
+DGSPDR/
+├── NCCUCrawl/                    # Scrapy project; run scrapy from here
+│   ├── NCCUCrawl/
+│   │   ├── spiders/              # one file per crawler
+│   │   ├── test/
+│   │   ├── items.py              # item definitions
+│   │   ├── pipelines.py          # clean-up, table creation, upserts
+│   │   ├── settings.py
+│   │   ├── config.py             # .env loading and NCCU URLs
+│   │   ├── auth_curl.py          # NCCU login
+│   │   ├── client.py             # course tracking list client
+│   │   └── otel.py               # Discord and OpenTelemetry reporting
+│   ├── quickfix.py               # converts the SQL export to upserts
+│   └── data.db                   # crawled data (not in git)
+├── docs/
+├── requirements.txt
+└── Makefile
 ```
 
-#### with upsert preparation
-```bash
-make courses_export_upsert
-```
-
+## How it works
 
 ### Hierarchical search
 
@@ -77,7 +102,7 @@ make courses_export_upsert
 [one_level] 02-∅-∅: Total=489, Missing=8, New=0, Scheduled=8   # 完美去重
 ```
 
-## Stat
+### Example statistics
 
 ```log
 === Smart Hierarchical Search Statistics ===
@@ -90,13 +115,14 @@ API requests: 377/500 (節省 123 個請求)
 ```
 
 
-### DB comparison
+### Smart completion
 
-`SmartCoursesSpider` Automatically：
-1. compare DB
-2. recognize mssing in csv
-3. hierarchichal search
-4. fetch-remain
+`SmartCoursesSpider`:
+
+1. Loads the course numbers in `course_legacy`.
+2. Finds the ones in `CoursesList.csv` that are missing from it.
+3. Looks for them with the hierarchical search.
+4. Requests any that are still missing directly by course ID.
 
 ## Test
 
@@ -105,31 +131,4 @@ cd NCCUCrawl
 python -m pytest -v
 
 python -m pytest NCCUCrawl/test/spiders/test_courses_deprecated.py -v
-```
-
-### Data model (CourseLegacyItem)
-```python
-{
-    "id": "1141123456789",           # 學期+課程編號
-    "y": "114", "s": "1",            # 學年、學期
-    "subNum": "123456789",           # 課程編號
-    "name": "課程名稱",               # 中文課程名
-    "nameEn": "Course Name",         # 英文課程名
-    "teacher": "教師姓名",           # 中文教師名
-    "teacherEn": "Teacher Name",     # 英文教師名
-    "dp1": "02", "dp2": "A4", "dp3": "P15",  # 三層分類
-    "point": 3.0,                    # 學分數
-    "classroom": "商學院101",        # 教室
-    "time": "一34",                  # 上課時間
-    "kind": 1,                       # 課程類別 (1:必修 2:選修 3:群修 4:通識)
-    "core": 1,                       # 核心能力 (1:是 0:否)
-    "lang": "中文",                  # 授課語言
-    "syllabus": "課程大綱內容...",   # 課程大綱
-    "objective": "教學目標..."       # 教學目標
-}
-```
-
-## Auto linting / formatting
-```bash
-make checkstyle
 ```
